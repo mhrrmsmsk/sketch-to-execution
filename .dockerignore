@@ -1,0 +1,8 @@
+target
+out
+out-*
+workspaces
+web
+.git
+.env
+home

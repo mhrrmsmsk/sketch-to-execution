@@ -1,0 +1,34 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Frontend dependencies & build outputs
+web/node_modules/
+web/dist/
+web/.vite/
+npm-debug.log*
+
+# Secrets & local environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local runtime outputs & SQLite databases
+/workspaces/
+/out/
+/out-*/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.sketch-agent/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

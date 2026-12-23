@@ -1,0 +1,32 @@
+FROM rust:1-slim-bookworm AS builder
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    pkg-config \
+    libssl-dev \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY Cargo.toml Cargo.lock ./
+COPY prompts ./prompts
+COPY crates ./crates
+COPY tests ./tests
+
+RUN cargo build --release -p sketch-api
+
+FROM debian:bookworm-slim AS runtime
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/target/release/sketch-api /usr/local/bin/sketch-api
+RUN mkdir -p /app/workspaces
+
+EXPOSE 8080
+ENV API_BIND_ADDR=0.0.0.0:8080
+ENV WORKSPACES_DIR=/app/workspaces
+
+CMD ["/usr/local/bin/sketch-api"]

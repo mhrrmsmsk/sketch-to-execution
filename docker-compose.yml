@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sketch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sketch}
+      POSTGRES_DB: ${POSTGRES_DB:-sketch_agent}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sketch} -d ${POSTGRES_DB:-sketch_agent}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-sketch}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-sketch}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sketch}:${POSTGRES_PASSWORD:-sketch}@postgres:5432/${POSTGRES_DB:-sketch_agent}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-sketch}:${RABBITMQ_PASS:-sketch}@rabbitmq:5672/%2f
+      WORKSPACES_DIR: /app/workspaces
+      HOST_WORKSPACES_DIR: ${HOST_WORKSPACES_DIR:-./workspaces}
+      ALLOW_ABSOLUTE_WORKSPACE_PATHS: ${ALLOW_ABSOLUTE_WORKSPACE_PATHS:-false}
+      API_BIND_ADDR: 0.0.0.0:8080
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      VLM_MODEL: ${VLM_MODEL:-gpt-4o}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_TIMEOUT_SECS: ${LLM_TIMEOUT_SECS:-60}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-3}
+      LLM_MAX_SCHEMA_REPAIRS: ${LLM_MAX_SCHEMA_REPAIRS:-2}
+      MAX_WORKER_STEPS: ${MAX_WORKER_STEPS:-25}
+      USE_MOCK_LLM: ${USE_MOCK_LLM:-false}
+      RUST_LOG: ${RUST_LOG:-info,sketch_engine=debug,sketch_tools=debug,sketch_llm=debug,sketch_api=debug}
+    volumes:
+      - ${HOST_WORKSPACES_DIR:-./workspaces}:/app/workspaces
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:
+  rabbitmq_data:

@@ -1,0 +1,82 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+exclude = ["out", "out-*", "workspaces", "web"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "warn"
+
+[workspace.dependencies]
+# Internal workspace crates
+sketch-domain = { path = "crates/domain" }
+sketch-ports = { path = "crates/ports" }
+sketch-broker = { path = "crates/broker" }
+sketch-llm = { path = "crates/llm" }
+sketch-storage = { path = "crates/storage" }
+sketch-storage-pg = { path = "crates/storage-pg" }
+sketch-tools = { path = "crates/tools" }
+sketch-engine = { path = "crates/engine" }
+
+# External dependencies
+async-trait = "0.1"
+axum = { version = "0.7", features = ["multipart"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive", "env"] }
+dotenvy = "0.15"
+futures-util = "0.3"
+lapin = "2"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+schemars = { version = "0.8", features = ["uuid1", "chrono"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros", "chrono", "uuid"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "process", "signal", "io-util"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+
+[package]
+name = "sketch-agent-integration"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+autobins = false
+autolib = false
+autoexamples = false
+autobenches = false
+
+[[test]]
+name = "integration_workflow"
+path = "tests/integration_workflow.rs"
+
+[dev-dependencies]
+sketch-domain.workspace = true
+sketch-ports.workspace = true
+sketch-llm.workspace = true
+sketch-storage.workspace = true
+sketch-tools.workspace = true
+sketch-engine.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+
+[lints]
+workspace = true
